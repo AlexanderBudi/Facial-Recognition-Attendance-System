@@ -1,0 +1,62 @@
+import cv2
+import os
+import numpy as np
+
+# Point to existing folder
+photos_folder = "Photos"
+
+# Create a new folder for the augmented images to avoid overwriting clean originals
+output_folder = "Photos_Augmented"
+if not os.path.exists(output_folder):
+    os.makedirs(output_folder)
+
+# Helper function to rotate an image
+def rotate_image(image, angle):
+    height, width = image.shape[:2]
+    center = (width/2, height/2)
+    matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
+    return cv2.warpAffine(image, matrix, (width, height))
+
+# Helper function to adjust brightness (simulating bad lighting)
+def change_brightness(image, value):
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    h, s, v = cv2.split(hsv)
+    v = cv2.add(v, value)
+    v[v > 255] = 255
+    v[v < 0] = 0
+    final_hsv = cv2.merge((h, s, v))
+    return cv2.cvtColor(final_hsv, cv2.COLOR_HSV2BGR)
+
+print("Starting synthetic data generation...")
+
+# Loop through all files in the Photos folder
+for filename in os.listdir(photos_folder):
+    if filename.endswith((".jpg", ".jpeg", ".png")):
+        
+        image_path = os.path.join(photos_folder, filename)
+        original_image = cv2.imread(image_path)
+        
+        # Extract the person's name exactly how the main script does
+        base_name = os.path.splitext(filename)[0] 
+        
+        print(f"Processing variations for: {base_name}")
+
+        # 1. Save the Original Image
+        cv2.imwrite(os.path.join(output_folder, f"{base_name}_original.jpg"), original_image)
+
+        # 2. Simulate Motion Blur (User walking past camera)
+        blurred = cv2.GaussianBlur(original_image, (15, 15), 0)
+        cv2.imwrite(os.path.join(output_folder, f"{base_name}_blurred.jpg"), blurred)
+
+        # 3. Simulate Tilted Angles (Camera looking down or user tilting head)
+        tilted_right = rotate_image(original_image, 15)
+        cv2.imwrite(os.path.join(output_folder, f"{base_name}_tilt_right.jpg"), tilted_right)
+
+        tilted_left = rotate_image(original_image, -15)
+        cv2.imwrite(os.path.join(output_folder, f"{base_name}_tilt_left.jpg"), tilted_left)
+
+        # 4. Simulate Poor Lighting (Dark hallway)
+        darker = change_brightness(original_image, -60)
+        cv2.imwrite(os.path.join(output_folder, f"{base_name}_dark.jpg"), darker)
+
+print(f"Success! All synthetic images saved to '{output_folder}'.")
